@@ -2,32 +2,329 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <title>Sistema de Votación Escolar</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Elecciones Estudiantiles - I.E. P.S. "Cristo Rey" N° 16479</title>
   <link rel="stylesheet" href="css/styles.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --verde-principal: #1b6b3a;
+      --verde-oscuro: #114726;
+      --verde-claro: #e8f5ee;
+      --amarillo-institucional: #f4c430;
+      --amarillo-hover: #e0b01c;
+      --blanco: #ffffff;
+      --texto-oscuro: #1f2933;
+      --texto-suave: #52606d;
+      --borde-suave: #d9e6de;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top right, rgba(244, 196, 48, 0.22), transparent 36%),
+        radial-gradient(circle at bottom left, rgba(27, 107, 58, 0.16), transparent 40%),
+        linear-gradient(160deg, #f3faf5 0%, #ffffff 55%, #fffbea 100%);
+      color: var(--texto-oscuro);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .topbar-institucional {
+      background: linear-gradient(90deg, var(--verde-oscuro) 0%, var(--verde-principal) 75%, #248249 100%);
+      color: var(--blanco);
+      border-bottom: 4px solid var(--amarillo-institucional);
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 4px 14px rgba(17, 71, 38, 0.14);
+    }
+
+    .topbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .topbar-insignia {
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+      background: var(--blanco);
+      border-radius: 50%;
+      padding: 3px;
+      border: 2px solid var(--amarillo-institucional);
+      flex-shrink: 0;
+    }
+
+    .topbar-textos {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+
+    .topbar-colegio {
+      font-weight: 800;
+      font-size: 0.95rem;
+      letter-spacing: 0.3px;
+    }
+
+    .topbar-sub {
+      font-size: 0.78rem;
+      color: #fef08a;
+    }
+
+    .link-admin {
+      color: var(--verde-oscuro);
+      background: var(--amarillo-institucional);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 7px 14px;
+      border-radius: 999px;
+      transition: transform 0.15s ease, background 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .link-admin:hover {
+      background: var(--amarillo-hover);
+      transform: translateY(-1px);
+    }
+
+    .contenedor-votacion {
+      max-width: 520px;
+      margin: 36px auto 48px;
+      background: var(--blanco);
+      border-radius: 20px;
+      border: 1px solid var(--borde-suave);
+      border-top: 6px solid var(--verde-principal);
+      box-shadow: 0 16px 38px rgba(17, 71, 38, 0.12);
+      overflow: hidden;
+    }
+
+    .hero-escuela {
+      background: linear-gradient(180deg, var(--verde-claro) 0%, #ffffff 100%);
+      padding: 28px 28px 18px;
+      text-align: center;
+      border-bottom: 1px solid #ebf2ed;
+    }
+
+    .escudo-principal-wrap {
+      width: 112px;
+      height: 112px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      background: var(--blanco);
+      padding: 6px;
+      border: 3px solid var(--amarillo-institucional);
+      box-shadow: 0 8px 20px rgba(27, 107, 58, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .escudo-principal {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 50%;
+    }
+
+    .badge-proceso {
+      display: inline-block;
+      background: #fff8db;
+      color: var(--verde-oscuro);
+      border: 1px solid var(--amarillo-institucional);
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .hero-escuela h1 {
+      margin: 4px 0 6px;
+      color: var(--verde-oscuro);
+      font-size: 1.75rem;
+      font-weight: 800;
+    }
+
+    .subtitulo-ie {
+      margin: 0 0 10px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--verde-principal);
+    }
+
+    .descripcion-acceso {
+      margin: 0 auto;
+      max-width: 410px;
+      color: var(--texto-suave);
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+
+    .cuerpo-formulario {
+      padding: 24px 28px 28px;
+    }
+
+    .cuerpo-formulario .form-group label {
+      font-weight: 700;
+      color: var(--verde-oscuro);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .cuerpo-formulario .form-group input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 12px 14px;
+      border: 2px solid #cfe0d5;
+      border-radius: 12px;
+      font-size: 1rem;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .cuerpo-formulario .form-group input:focus {
+      outline: none;
+      border-color: var(--verde-principal);
+      box-shadow: 0 0 0 4px rgba(27, 107, 58, 0.14);
+    }
+
+    #btnIngresar {
+      width: 100%;
+      margin-top: 8px;
+      padding: 13px 18px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--verde-principal) 0%, var(--verde-oscuro) 100%);
+      color: var(--blanco);
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      border-bottom: 3px solid var(--amarillo-institucional);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    #btnIngresar:hover:not(:disabled) {
+      transform: translateY(-1px);
+      filter: brightness(1.05);
+    }
+
+    #btnIngresar:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
+
+    .pie-institucional {
+      background: var(--verde-claro);
+      border-top: 1px solid var(--borde-suave);
+      padding: 12px 20px;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--verde-oscuro);
+      font-weight: 600;
+    }
+
+    .modal-titulo-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .modal-insignia {
+      width: 36px;
+      height: 36px;
+      object-fit: contain;
+      background: var(--blanco);
+      border-radius: 50%;
+      padding: 2px;
+      border: 2px solid var(--amarillo-institucional);
+    }
+
+    @media (max-width: 560px) {
+      .topbar-institucional {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .contenedor-votacion {
+        margin: 18px 14px 32px;
+        border-radius: 16px;
+      }
+      .hero-escuela,
+      .cuerpo-formulario {
+        padding-left: 20px;
+        padding-right: 20px;
+      }
+    }
+  </style>
 </head>
 <body>
-  <div class="container" style="max-width: 500px; margin-top: 50px;">
-    <div class="nav"><a href="admin.html">Panel Admin →</a></div>
-    <h1>Elecciones Estudiantiles</h1>
-    <p style="text-align: center; color: #555;">Ingresa tu DNI o código de alumno para verificar tu identidad y acceder a la cédula de votación.</p>
-    
-    <div id="mensaje" class="alerta"></div>
-
-    <form id="formVerificar">
-      <div class="form-group">
-        <label>DNI o Código del Alumno:</label>
-        <input type="text" id="dniVotante" placeholder="Ej. 74859612" required autocomplete="off">
+  <header class="topbar-institucional">
+    <div class="topbar-brand">
+      <img
+        src="https://scontent.flim2-5.fna.fbcdn.net/v/t39.30808-6/441423193_122119910948261601_1467017811575361315_n.jpg?stp=dst-jpg_tt6&cstp=mx1966x1970&ctp=s1966x1970&_nc_cat=104&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=6ee11a&_nc_eui2=AeHRfGm26Gu-KxsYesPMlVM_5SblPsTmQJvlJuU-xOZAmxjFcLILx_rYqjJ_tlYLOJFnxnwezdDkwVHH1UaLpK38&_nc_ohc=CHN8qIPO_6UQ7kNvwEpOPj3&_nc_oc=Adr5kziORitl0JsXM7cq4XKyCnC0DLHCeZv4Hy1r1GNXdmrYwVQAMkeFVBcbqLJmzPlDxZkkJRy26YDffwkdYi9O&_nc_zt=23&_nc_ht=scontent.flim2-5.fna&_nc_gid=4rUphMdR8V9-keK1JopxDQ&_nc_ss=7b3a8&oh=00_AQVfRIupL9f6TLeVnBxWeqE2GExPb3O83npG6zlDoiOy1g&oe=6B15E759"
+        alt="Insignia I.E. P.S. Cristo Rey N° 16479"
+        class="topbar-insignia"
+      >
+      <div class="topbar-textos">
+        <span class="topbar-colegio">I.E. P.S. "CRISTO REY" N° 16479</span>
+        <span class="topbar-sub">Pacaypite - La Coipa</span>
       </div>
-      <button type="submit" id="btnIngresar">Ingresar a Votar</button>
-    </form>
-  </div>
+    </div>
+    
+  </header>
+
+  <main class="contenedor-votacion">
+    <section class="hero-escuela">
+      <div class="escudo-principal-wrap">
+        <img
+          src="https://scontent.flim2-5.fna.fbcdn.net/v/t39.30808-6/441423193_122119910948261601_1467017811575361315_n.jpg?stp=dst-jpg_tt6&cstp=mx1966x1970&ctp=s1966x1970&_nc_cat=104&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=6ee11a&_nc_eui2=AeHRfGm26Gu-KxsYesPMlVM_5SblPsTmQJvlJuU-xOZAmxjFcLILx_rYqjJ_tlYLOJFnxnwezdDkwVHH1UaLpK38&_nc_ohc=CHN8qIPO_6UQ7kNvwEpOPj3&_nc_oc=Adr5kziORitl0JsXM7cq4XKyCnC0DLHCeZv4Hy1r1GNXdmrYwVQAMkeFVBcbqLJmzPlDxZkkJRy26YDffwkdYi9O&_nc_zt=23&_nc_ht=scontent.flim2-5.fna&_nc_gid=4rUphMdR8V9-keK1JopxDQ&_nc_ss=7b3a8&oh=00_AQVfRIupL9f6TLeVnBxWeqE2GExPb3O83npG6zlDoiOy1g&oe=6B15E759"
+          alt="Insignia Oficial I.E. P.S. Cristo Rey"
+          class="escudo-principal"
+        >
+      </div>
+      <span class="badge-proceso">Participación Democrática Escolar</span>
+      <h1>Elecciones Estudiantiles</h1>
+      <p class="subtitulo-ie">I.E. P.S. "CRISTO REY" N° 16479 • PACAYPITE - LA COIPA</p>
+      <p class="descripcion-acceso">
+        Ingresa tu DNI o código de alumno para verificar tu identidad y acceder a la cédula de votación.
+      </p>
+    </section>
+
+    <section class="cuerpo-formulario">
+      <div id="mensaje" class="alerta"></div>
+
+      <form id="formVerificar">
+        <div class="form-group">
+          <label for="dniVotante">DNI o Código del Alumno:</label>
+          <input type="text" id="dniVotante" placeholder="Ej. 74859612" required autocomplete="off">
+        </div>
+        <button type="submit" id="btnIngresar">Ingresar a Votar</button>
+      </form>
+    </section>
+
+    <footer class="pie-institucional">
+      Voto seguro y transparente • Primaria y Secundaria
+    </footer>
+  </main>
 
   <!-- MODAL DE VOTACIÓN (Oculta hasta validar DNI) -->
   <div id="modalVotacion" class="modal-overlay">
     <div class="modal-content">
       <div class="modal-header">
-        <h2 style="margin: 0;">Cédula de Votación</h2>
+        <div class="modal-titulo-wrap">
+          <img
+            src="https://scontent.flim2-5.fna.fbcdn.net/v/t39.30808-6/441423193_122119910948261601_1467017811575361315_n.jpg?stp=dst-jpg_tt6&cstp=mx1966x1970&ctp=s1966x1970&_nc_cat=104&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=6ee11a&_nc_eui2=AeHRfGm26Gu-KxsYesPMlVM_5SblPsTmQJvlJuU-xOZAmxjFcLILx_rYqjJ_tlYLOJFnxnwezdDkwVHH1UaLpK38&_nc_ohc=CHN8qIPO_6UQ7kNvwEpOPj3&_nc_oc=Adr5kziORitl0JsXM7cq4XKyCnC0DLHCeZv4Hy1r1GNXdmrYwVQAMkeFVBcbqLJmzPlDxZkkJRy26YDffwkdYi9O&_nc_zt=23&_nc_ht=scontent.flim2-5.fna&_nc_gid=4rUphMdR8V9-keK1JopxDQ&_nc_ss=7b3a8&oh=00_AQVfRIupL9f6TLeVnBxWeqE2GExPb3O83npG6zlDoiOy1g&oe=6B15E759"
+            alt="Insignia Cristo Rey"
+            class="modal-insignia"
+          >
+          <h2 style="margin: 0;">Cédula de Votación</h2>
+        </div>
         <button type="button" class="btn-cerrar" onclick="cerrarModal()">Cancelar ✕</button>
       </div>
 
@@ -99,7 +396,7 @@
       modal.style.display = 'flex';
     });
 
-    // 2. Cargar candidatos únicamente dentro de la modal
+    // 2. Cargar candidatos únicamente dentro de la modal (soporta comillas dobles y simples)
     async function cargarCandidatosEnModal() {
       const { data, error } = await supabaseClient
         .from('candidatos')
@@ -114,14 +411,29 @@
         return;
       }
 
-      contenedor.innerHTML = data.map(c => `
-        <div class="card">
-          <img src="${c.logo_url}" alt="Logo ${c.partido}">
-          <h3>${c.partido}</h3>
-          <p>${c.nombre}</p>
-          <button onclick="emitirVoto(${c.id}, '${c.partido.replace(/'/g, "\\'")}')">Votar por esta lista</button>
-        </div>
-      `).join('');
+      contenedor.innerHTML = '';
+      data.forEach(c => {
+        const card = document.createElement('div');
+        card.className = 'card';
+
+        const img = document.createElement('img');
+        img.src = c.logo_url;
+        img.alt = `Logo ${c.partido}`;
+
+        const h3 = document.createElement('h3');
+        h3.textContent = c.partido;
+
+        const p = document.createElement('p');
+        p.textContent = c.nombre;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = 'Votar por esta lista';
+        btn.addEventListener('click', () => emitirVoto(c.id, c.partido));
+
+        card.append(img, h3, p, btn);
+        contenedor.appendChild(card);
+      });
     }
 
     // 3. Registrar el voto

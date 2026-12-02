@@ -15,6 +15,7 @@
     <!-- SECCIÓN DE RESULTADOS Y PORCENTAJES -->
     <h2>Resultados y Conteo de Votos</h2>
     <button type="button" class="btn-secundario btn-actualizar" onclick="cargarResultados()">↻ Actualizar Resultados</button>
+    
     <table class="tabla-resultados">
       <thead>
         <tr>
@@ -31,7 +32,17 @@
     </table>
     <div id="resumenTotal" class="resumen-total"></div>
 
-    <hr style="margin: 30px 0;">
+    <!-- BOTONES PARA VER ALUMNOS QUE VOTARON Y QUE NO VOTARON -->
+    <div class="acciones-padron">
+      <button type="button" class="btn-estado btn-votaron" onclick="abrirModalAlumnos(true)">
+        ✔ Ver Alumnos que Votaron (<span id="conteoVotaron">0</span>)
+      </button>
+      <button type="button" class="btn-estado btn-no-votaron" onclick="abrirModalAlumnos(false)">
+        ⏳ Ver Alumnos que No Votaron (<span id="conteoNoVotaron">0</span>)
+      </button>
+    </div>
+
+    <hr>
 
     <!-- REGISTRO DE CANDIDATOS -->
     <h2>1. Registrar Candidato</h2>
@@ -51,7 +62,7 @@
       <button type="submit">Guardar Candidato</button>
     </form>
 
-    <hr style="margin: 30px 0;">
+    <hr>
 
     <!-- REGISTRO DE ALUMNOS -->
     <h2>2. Registrar Alumno Votante</h2>
@@ -72,16 +83,48 @@
     </form>
   </div>
 
+  <!-- MODAL DE LISTADO DE ALUMNOS (VOTARON / NO VOTARON) -->
+  <div id="modalAlumnos" class="modal-overlay" onclick="if(event.target === this) cerrarModalAlumnos()">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="tituloModalAlumnos" style="margin: 0;">Listado de Alumnos</h2>
+        <button type="button" class="btn-cerrar" onclick="cerrarModalAlumnos()">Cerrar ✕</button>
+      </div>
+
+      <div class="buscador-modal">
+        <label for="buscarDniInput">Buscar por DNI o Código:</label>
+        <input type="text" id="buscarDniInput" placeholder="Escribe el DNI para filtrar..." autocomplete="off">
+      </div>
+
+      <div id="contadorModalAlumnos" style="font-weight: 700; color: var(--verde-oscuro); margin-bottom: 10px;"></div>
+
+      <table class="tabla-resultados">
+        <thead>
+          <tr>
+            <th>DNI</th>
+            <th>Nombre Completo</th>
+            <th>Grado / Sección</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody id="tablaModalAlumnosBody"></tbody>
+      </table>
+    </div>
+  </div>
+
   <script src="js/config.js"></script>
   <script>
     const msg = document.getElementById('mensaje');
+    let listaAlumnosModalActual = [];
+    let estadoModalActual = true;
+
     function mostrarAlerta(texto, tipo) {
       msg.textContent = texto;
       msg.className = `alerta ${tipo}`;
       msg.style.display = 'block';
     }
 
-    // Cargar tabla de resultados con conteo, porcentaje y opción de eliminar
+    // Cargar tabla de resultados y conteo del padrón
     async function cargarResultados() {
       const { data: candidatos, error } = await supabaseClient
         .from('candidatos')
@@ -94,6 +137,19 @@
         .from('alumnos')
         .select('*', { count: 'exact', head: true });
 
+      const { count: totalVotaron } = await supabaseClient
+        .from('alumnos')
+        .select('*', { count: 'exact', head: true })
+        .eq('ha_votado', true);
+
+      const { count: totalNoVotaron } = await supabaseClient
+        .from('alumnos')
+        .select('*', { count: 'exact', head: true })
+        .eq('ha_votado', false);
+
+      document.getElementById('conteoVotaron').textContent = totalVotaron || 0;
+      document.getElementById('conteoNoVotaron').textContent = totalNoVotaron || 0;
+
       const totalVotos = candidatos.reduce((suma, c) => suma + (c.votos || 0), 0);
       const tbody = document.getElementById('tablaResultadosBody');
 
@@ -103,40 +159,157 @@
         return;
       }
 
-      tbody.innerHTML = candidatos.map(c => {
+      tbody.innerHTML = '';
+      candidatos.forEach(c => {
         const porcentaje = totalVotos > 0 ? ((c.votos / totalVotos) * 100).toFixed(2) : '0.00';
-        const nombreEscapado = (c.nombre || '').replace(/'/g, "\\'");
-        const partidoEscapado = (c.partido || '').replace(/'/g, "\\'");
-        const logoEscapado = (c.logo_url || '').replace(/'/g, "\\'");
+        const tr = document.createElement('tr');
 
-        return `
-          <tr>
-            <td>
-              <img src="${c.logo_url}" class="logo-mini" alt="Logo">
-              <strong>${c.partido}</strong><br>
-              <span style="font-size: 13px; color: #555; margin-left: 58px;">${c.nombre}</span>
-            </td>
-            <td><strong>${c.votos}</strong></td>
-            <td><strong>${porcentaje}%</strong></td>
-            <td>
-              <div class="barra-fondo">
-                <div class="barra-progreso" style="width: ${porcentaje}%;"></div>
-              </div>
-            </td>
-            <td>
-              <button type="button" class="btn-cerrar" onclick="eliminarCandidato(${c.id}, '${partidoEscapado} - ${nombreEscapado}', '${logoEscapado}')">
-                Eliminar
-              </button>
-            </td>
-          </tr>
+        const tdInfo = document.createElement('td');
+        const img = document.createElement('img');
+        img.src = c.logo_url;
+        img.className = 'logo-mini';
+        img.alt = 'Logo';
+
+        const strongPartido = document.createElement('strong');
+        strongPartido.textContent = c.partido;
+
+        const br = document.createElement('br');
+        const spanNombre = document.createElement('span');
+        spanNombre.style.cssText = 'font-size: 13px; color: #555; margin-left: 58px;';
+        spanNombre.textContent = c.nombre;
+
+        tdInfo.append(img, strongPartido, br, spanNombre);
+
+        const tdVotos = document.createElement('td');
+        tdVotos.innerHTML = `<strong>${c.votos}</strong>`;
+
+        const tdPorcentaje = document.createElement('td');
+        tdPorcentaje.innerHTML = `<strong>${porcentaje}%</strong>`;
+
+        const tdBarra = document.createElement('td');
+        tdBarra.innerHTML = `
+          <div class="barra-fondo">
+            <div class="barra-progreso" style="width: ${porcentaje}%;"></div>
+          </div>
         `;
-      }).join('');
+
+        const tdAcciones = document.createElement('td');
+        const btnEliminar = document.createElement('button');
+        btnEliminar.type = 'button';
+        btnEliminar.className = 'btn-cerrar';
+        btnEliminar.textContent = 'Eliminar';
+        btnEliminar.addEventListener('click', () => {
+          eliminarCandidato(c.id, `${c.partido} - ${c.nombre}`, c.logo_url);
+        });
+        tdAcciones.appendChild(btnEliminar);
+
+        tr.append(tdInfo, tdVotos, tdPorcentaje, tdBarra, tdAcciones);
+        tbody.appendChild(tr);
+      });
 
       document.getElementById('resumenTotal').textContent = 
         `Total de votos emitidos: ${totalVotos} de ${totalAlumnos || 0} alumnos registrados`;
     }
 
-    // Extraer nombre de archivo desde la URL pública de Storage para borrarlo
+    function ordenarPorGradoSeccion(lista) {
+      return [...lista].sort((a, b) => {
+        const gradoA = (a.grado_seccion || '').trim();
+        const gradoB = (b.grado_seccion || '').trim();
+
+        const cmpGrado = gradoA.localeCompare(gradoB, 'es', {
+          numeric: true,
+          sensitivity: 'base'
+        });
+
+        if (cmpGrado !== 0) return cmpGrado;
+
+        return (a.nombre_completo || '').localeCompare(b.nombre_completo || '', 'es', {
+          sensitivity: 'base'
+        });
+      });
+    }
+
+    // Abrir modal con listado filtrado por ha_votado (true o false)
+    async function abrirModalAlumnos(haVotado) {
+      estadoModalActual = haVotado;
+      const modal = document.getElementById('modalAlumnos');
+      const titulo = document.getElementById('tituloModalAlumnos');
+      const tbody = document.getElementById('tablaModalAlumnosBody');
+      const inputBuscar = document.getElementById('buscarDniInput');
+
+      titulo.textContent = haVotado
+        ? 'Alumnos Registrados que SÍ Votaron'
+        : 'Alumnos Registrados que NO Votaron';
+      inputBuscar.value = '';
+      tbody.innerHTML = '<tr><td colspan="4" style="text-align: center;">Cargando listado...</td></tr>';
+      document.getElementById('contadorModalAlumnos').textContent = '';
+      modal.style.display = 'flex';
+
+      const { data, error } = await supabaseClient
+        .from('alumnos')
+        .select('dni, nombre_completo, grado_seccion, ha_votado')
+        .eq('ha_votado', haVotado);
+
+      if (error) {
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: red;">Error: ${error.message}</td></tr>`;
+        return;
+      }
+
+      listaAlumnosModalActual = ordenarPorGradoSeccion(data || []);
+      renderizarTablaAlumnosModal(listaAlumnosModalActual);
+      inputBuscar.focus();
+    }
+
+    function renderizarTablaAlumnosModal(alumnos) {
+      const tbody = document.getElementById('tablaModalAlumnosBody');
+      const contador = document.getElementById('contadorModalAlumnos');
+      contador.textContent = `Mostrando ${alumnos.length} alumno(s)`;
+
+      if (alumnos.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align: center;">No se encontraron alumnos con ese criterio.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = '';
+      alumnos.forEach(al => {
+        const tr = document.createElement('tr');
+
+        const tdDni = document.createElement('td');
+        const strongDni = document.createElement('strong');
+        strongDni.textContent = al.dni;
+        tdDni.appendChild(strongDni);
+
+        const tdNombre = document.createElement('td');
+        tdNombre.textContent = al.nombre_completo;
+
+        const tdGrado = document.createElement('td');
+        tdGrado.textContent = al.grado_seccion || '-';
+
+        const tdEstado = document.createElement('td');
+        const badge = document.createElement('span');
+        badge.className = al.ha_votado ? 'badge-estado badge-si' : 'badge-estado badge-no';
+        badge.textContent = al.ha_votado ? 'Votó' : 'Pendiente';
+        tdEstado.appendChild(badge);
+
+        tr.append(tdDni, tdNombre, tdGrado, tdEstado);
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Filtrar en tiempo real por DNI dentro de la modal
+    document.getElementById('buscarDniInput').addEventListener('input', (e) => {
+      const termino = e.target.value.trim().toLowerCase();
+      const filtrados = listaAlumnosModalActual.filter(al =>
+        (al.dni || '').toLowerCase().includes(termino)
+      );
+      renderizarTablaAlumnosModal(filtrados);
+    });
+
+    function cerrarModalAlumnos() {
+      document.getElementById('modalAlumnos').style.display = 'none';
+      listaAlumnosModalActual = [];
+    }
+
     function extraerNombreArchivoLogo(logoUrl) {
       if (!logoUrl) return null;
       try {
@@ -148,9 +321,8 @@
       }
     }
 
-    // Eliminar candidato y su logo si aplica
     async function eliminarCandidato(id, etiqueta, logoUrl) {
-      const confirmar = confirm(`¿Seguro que deseas eliminar al candidato "${etiqueta}"? Sus votos acumulados también se borrarán.`);
+      const confirmar = confirm(`¿Seguro que deseas eliminar al candidato "${etiqueta}"? Sus votos se eliminarán y los alumnos que votaron por él podrán volver a votar.`);
       if (!confirmar) return;
 
       const nombreArchivo = extraerNombreArchivoLogo(logoUrl);
@@ -158,16 +330,15 @@
         await supabaseClient.storage.from('Logos').remove([nombreArchivo]);
       }
 
-      const { error } = await supabaseClient
-        .from('candidatos')
-        .delete()
-        .eq('id', id);
+      const { error } = await supabaseClient.rpc('eliminar_candidato_y_liberar_votos', {
+        p_candidato_id: id
+      });
 
       if (error) {
         return mostrarAlerta('Error al eliminar candidato: ' + error.message, 'error');
       }
 
-      mostrarAlerta('Candidato eliminado correctamente.', 'exito');
+      mostrarAlerta('Candidato eliminado, votos anulados y votantes habilitados nuevamente.', 'exito');
       cargarResultados();
     }
 
@@ -214,7 +385,6 @@
       cargarResultados();
     });
 
-    // Cargar resultados al abrir el panel
     cargarResultados();
   </script>
 </body>

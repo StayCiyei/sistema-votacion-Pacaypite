@@ -446,3 +446,57 @@ hr {
   }
 }
 
+/* Botones de estado de padrón y buscador en Modal */
+.acciones-padron {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 14px 0 6px;
+}
+
+.btn-estado {
+  width: auto;
+  flex: 1 1 240px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border-radius: 12px;
+  font-size: 0.95rem;
+}
+
+.btn-votaron {
+  background: linear-gradient(135deg, var(--verde-principal) 0%, var(--verde-oscuro) 100%);
+  color: var(--blanco);
+}
+
+.btn-no-votaron {
+  background: linear-gradient(135deg, var(--amarillo-vivo) 0%, var(--amarillo-dorado) 100%);
+  color: var(--verde-oscuro);
+  box-shadow: 0 6px 14px rgba(234, 179, 8, 0.25);
+}
+
+.buscador-modal {
+  margin-bottom: 14px;
+}
+
+.badge-estado {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.badge-si {
+  background: var(--verde-suave);
+  color: var(--verde-oscuro);
+  border: 1px solid var(--verde-vivo);
+}
+
+.badge-no {
+  background: var(--amarillo-suave);
+  color: #854d0e;
+  border: 1px solid var(--amarillo-dorado);
+}
